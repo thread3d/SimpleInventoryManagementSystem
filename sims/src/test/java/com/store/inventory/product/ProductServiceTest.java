@@ -40,6 +40,8 @@ class ProductServiceTest {
         assertThat(created.getName()).isEqualTo("Widget");
         assertThat(created.getPrice()).isEqualByComparingTo("9.99");
         assertThat(created.getQuantity()).isEqualTo(10);
+        assertThat(created.getCreatedAt()).isNotNull();
+        assertThat(created.getUpdatedAt()).isNotNull();
         assertThat(repository.findById(created.getId())).isPresent();
     }
 

@@ -1,6 +1,7 @@
 package com.store.inventory.product;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 
 /**
  * API representation of a product. Serialised to JSON for REST clients and
@@ -12,7 +13,9 @@ public record ProductResponse(
         String description,
         BigDecimal price,
         int quantity,
-        long version) {
+        long version,
+        Instant createdAt,
+        Instant updatedAt) {
 
     public static ProductResponse from(Product product) {
         return new ProductResponse(
@@ -21,6 +24,8 @@ public record ProductResponse(
                 product.getDescription(),
                 product.getPrice(),
                 product.getQuantity(),
-                product.getVersion());
+                product.getVersion(),
+                product.getCreatedAt(),
+                product.getUpdatedAt());
     }
 }

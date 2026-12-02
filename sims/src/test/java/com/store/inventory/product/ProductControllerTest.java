@@ -60,7 +60,9 @@ class ProductControllerTest {
                 .andExpect(header().string("Location", matchesPattern(".*/api/products/\\d+")))
                 .andExpect(jsonPath("$.name").value("Gadget"))
                 .andExpect(jsonPath("$.quantity").value(7))
-                .andExpect(jsonPath("$.version").value(0));
+                .andExpect(jsonPath("$.version").value(0))
+                .andExpect(jsonPath("$.createdAt").exists())
+                .andExpect(jsonPath("$.updatedAt").exists());
     }
 
     @Test
