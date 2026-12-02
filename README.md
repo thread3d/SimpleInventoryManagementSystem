@@ -61,6 +61,8 @@ docker compose down -v
 
 ## Documentation
 
+- [HOWTO: use the inventory system](docs/HOWTO.md) — step-by-step CLI and REST
+  examples for adding, updating, adjusting, archiving, and removing products
 - [Application README](sims/README.md) — setup, API/CLI usage, security,
   configuration, migrations, and design notes
 - [Interview preparation: 42 questions and answers](interviewQandA/README.md)
