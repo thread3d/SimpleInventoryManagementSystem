@@ -63,6 +63,7 @@ docker compose down -v
 
 - [Application README](sims/README.md) — setup, API/CLI usage, security,
   configuration, migrations, and design notes
+- [Interview preparation: 42 questions and answers](interviewQandA/README.md)
 - [Contributing](CONTRIBUTING.md)
 - [Security policy](SECURITY.md)
 - [Changelog](CHANGELOG.md)
@@ -75,6 +76,7 @@ docker compose down -v
 - `.github/workflows/` — CI and release workflows
 - `.github/dependabot.yml` — weekly Maven and Actions updates
 - `compose.yaml` — PostgreSQL + application stack
+- `interviewQandA/` — 42 interview questions with project-specific answers
 
 ## License
 
