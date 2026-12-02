@@ -3,3 +3,7 @@
 *.iml
 *.log
 .env
+
+# Portable local toolchain (JDK, Maven, dependency cache) used by
+# build-app.cmd and run-app.cmd; not part of the project sources.
+.tools/
