@@ -189,6 +189,9 @@ class ProductServiceTest {
         assertThat(movement.getDelta()).isEqualTo(5);
         assertThat(movement.getResultingQuantity()).isEqualTo(15);
         assertThat(movement.getReason()).isEqualTo("delivery");
+        assertThat(movement.getType()).isEqualTo(StockMovementType.ADJUSTMENT);
+        assertThat(movement.getActor()).isEqualTo("system");
+        assertThat(movement.getIdempotencyKey()).isNull();
         assertThat(movement.getCreatedAt()).isNotNull();
     }
 
@@ -286,6 +289,50 @@ class ProductServiceTest {
         repository.flush();
 
         assertThat(adjusted.getVersion()).isPositive();
+    }
+
+    @Test
+    void recordsMovementTypeAndActor() {
+        Product created = service.create(request("Widget"));
+
+        service.adjustStock(created.getId(),
+                new StockAdjustmentRequest(5, StockMovementType.RECEIPT, "delivery", null),
+                "alice");
+
+        StockMovement movement = service.findMovements(created.getId(), PageRequest.of(0, 10))
+                .getContent().get(0);
+        assertThat(movement.getType()).isEqualTo(StockMovementType.RECEIPT);
+        assertThat(movement.getActor()).isEqualTo("alice");
+    }
+
+    @Test
+    void idempotentRetryDoesNotDoubleApply() {
+        Product created = service.create(request("Widget"));
+        StockAdjustmentRequest request = new StockAdjustmentRequest(
+                5, StockMovementType.RECEIPT, "delivery", "key-1");
+
+        Product first = service.adjustStock(created.getId(), request, "alice");
+        Product retry = service.adjustStock(created.getId(), request, "alice");
+        repository.flush();
+
+        assertThat(first.getQuantity()).isEqualTo(15);
+        assertThat(retry.getQuantity()).isEqualTo(15);
+        assertThat(service.findMovements(created.getId(), PageRequest.of(0, 10))
+                .getTotalElements()).isEqualTo(1);
+    }
+
+    @Test
+    void idempotencyKeyCannotBeReusedForAnotherProduct() {
+        Product first = service.create(request("Widget"));
+        Product second = service.create(request("Gadget"));
+        service.adjustStock(first.getId(),
+                new StockAdjustmentRequest(1, StockMovementType.RECEIPT, "delivery", "shared"),
+                "alice");
+
+        assertThatThrownBy(() -> service.adjustStock(second.getId(),
+                new StockAdjustmentRequest(1, StockMovementType.RECEIPT, "delivery", "shared"),
+                "alice"))
+                .isInstanceOf(IdempotencyKeyConflictException.class);
     }
 
     @Test

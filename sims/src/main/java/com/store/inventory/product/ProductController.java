@@ -9,6 +9,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -113,8 +114,10 @@ public class ProductController {
      */
     @PostMapping("/{id}/stock")
     public ProductResponse adjustStock(@PathVariable @Positive Long id,
-                                       @Valid @RequestBody StockAdjustmentRequest request) {
-        return ProductResponse.from(service.adjustStock(id, request));
+                                       @Valid @RequestBody StockAdjustmentRequest request,
+                                       Authentication authentication) {
+        String actor = authentication == null ? "system" : authentication.getName();
+        return ProductResponse.from(service.adjustStock(id, request, actor));
     }
 
     /**

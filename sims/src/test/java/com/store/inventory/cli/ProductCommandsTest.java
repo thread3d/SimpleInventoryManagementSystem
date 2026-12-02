@@ -1,6 +1,7 @@
 package com.store.inventory.cli;
 
 import com.store.inventory.product.ProductService;
+import com.store.inventory.product.StockMovementType;
 import java.math.BigDecimal;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -119,7 +120,7 @@ class ProductCommandsTest {
     void adjustsStockAndShowsHistory() {
         commands.add("Widget", null, new BigDecimal("9.99"), 5);
 
-        assertThat(commands.adjustStock("Widget", 3, "delivery"))
+        assertThat(commands.adjustStock("Widget", 3, null, "delivery", null))
                 .contains("quantity is now 8");
         assertThat(commands.stockHistory("Widget", 10))
                 .contains("DELTA")
@@ -131,7 +132,7 @@ class ProductCommandsTest {
     void rejectsStockAdjustmentBelowZero() {
         commands.add("Widget", null, new BigDecimal("9.99"), 5);
 
-        assertThat(commands.adjustStock("Widget", -6, "shrink"))
+        assertThat(commands.adjustStock("Widget", -6, null, "shrink", null))
                 .startsWith("Could not adjust stock:")
                 .contains("negative");
     }
@@ -140,7 +141,7 @@ class ProductCommandsTest {
     void rejectsZeroStockAdjustment() {
         commands.add("Widget", null, new BigDecimal("9.99"), 5);
 
-        assertThat(commands.adjustStock("Widget", 0, "noop"))
+        assertThat(commands.adjustStock("Widget", 0, null, "noop", null))
                 .startsWith("Could not adjust stock:")
                 .contains("zero");
     }
@@ -154,7 +155,7 @@ class ProductCommandsTest {
     @Test
     void rejectsRemovingProductWithStockHistory() {
         commands.add("Widget", null, new BigDecimal("9.99"), 5);
-        commands.adjustStock("Widget", 1, "delivery");
+        commands.adjustStock("Widget", 1, null, "delivery", null);
 
         assertThat(commands.remove("Widget"))
                 .startsWith("Could not remove product:")
@@ -173,6 +174,20 @@ class ProductCommandsTest {
         assertThat(commands.unarchive("Widget"))
                 .isEqualTo("Unarchived product Widget.");
         assertThat(commands.list()).contains("Widget");
+    }
+
+    @Test
+    void recordsMovementTypeActorAndIdempotency() {
+        commands.add("Widget", null, new BigDecimal("9.99"), 5);
+
+        assertThat(commands.adjustStock("Widget", 2, StockMovementType.RECEIPT, "delivery", "cli-key"))
+                .contains("quantity is now 7");
+        assertThat(commands.adjustStock("Widget", 2, StockMovementType.RECEIPT, "delivery", "cli-key"))
+                .contains("quantity is now 7");
+        assertThat(commands.stockHistory("Widget", 10))
+                .contains("RECEIPT")
+                .contains("cli")
+                .contains("delivery");
     }
 
     @Test

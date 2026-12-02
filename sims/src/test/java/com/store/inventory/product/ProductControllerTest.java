@@ -269,8 +269,37 @@ class ProductControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content.length()").value(1))
                 .andExpect(jsonPath("$.content[0].delta").value(5))
+                .andExpect(jsonPath("$.content[0].type").value("ADJUSTMENT"))
+                .andExpect(jsonPath("$.content[0].actor").value("admin"))
                 .andExpect(jsonPath("$.content[0].reason").value("delivery"))
                 .andExpect(jsonPath("$.content[0].resultingQuantity").value(12));
+    }
+
+    @Test
+    void idempotentStockAdjustment() throws Exception {
+        String location = createProduct("Gadget");
+        String body = """
+                {"delta":2,"type":"RECEIPT","reason":"delivery","idempotencyKey":"key-1"}
+                """;
+
+        mockMvc.perform(post(path(location) + "/stock")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.quantity").value(9));
+
+        mockMvc.perform(post(path(location) + "/stock")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.quantity").value(9));
+
+        mockMvc.perform(get(path(location) + "/movements"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content.length()").value(1))
+                .andExpect(jsonPath("$.content[0].type").value("RECEIPT"))
+                .andExpect(jsonPath("$.content[0].actor").value("admin"))
+                .andExpect(jsonPath("$.content[0].idempotencyKey").value("key-1"));
     }
 
     @Test

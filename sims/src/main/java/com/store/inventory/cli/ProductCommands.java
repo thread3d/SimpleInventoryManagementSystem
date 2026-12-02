@@ -1,6 +1,7 @@
 package com.store.inventory.cli;
 
 import com.store.inventory.product.DuplicateProductException;
+import com.store.inventory.product.IdempotencyKeyConflictException;
 import com.store.inventory.product.InvalidProductException;
 import com.store.inventory.product.Product;
 import com.store.inventory.product.ProductNotFoundException;
@@ -11,6 +12,7 @@ import com.store.inventory.product.ProductService;
 import com.store.inventory.product.ProductUpdateRequest;
 import com.store.inventory.product.StockAdjustmentRequest;
 import com.store.inventory.product.StockMovement;
+import com.store.inventory.product.StockMovementType;
 import java.math.BigDecimal;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -31,7 +33,8 @@ import org.springframework.shell.table.TableBuilder;
 public class ProductCommands {
 
     private static final String[] HEADERS = {"ID", "NAME", "DESCRIPTION", "PRICE", "QUANTITY"};
-    private static final String[] MOVEMENT_HEADERS = {"TIME", "DELTA", "REASON", "QUANTITY AFTER"};
+    private static final String[] MOVEMENT_HEADERS =
+            {"TIME", "TYPE", "DELTA", "ACTOR", "REASON", "QUANTITY AFTER"};
     private static final int TABLE_WIDTH = 120;
     private static final DateTimeFormatter MOVEMENT_TIME =
             DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss").withZone(ZoneId.systemDefault());
@@ -105,14 +108,19 @@ public class ProductCommands {
             @Option(longNames = "name", required = true, description = "Product name") String name,
             @Option(longNames = "delta", required = true,
                     description = "Quantity change; negative removes stock") Integer delta,
-            @Option(longNames = "reason", description = "Reason for the adjustment") String reason) {
+            @Option(longNames = "type",
+                    description = "Movement type: RECEIPT, SALE, ADJUSTMENT or RETURN") StockMovementType type,
+            @Option(longNames = "reason", description = "Reason for the adjustment") String reason,
+            @Option(longNames = "idempotency-key",
+                    description = "Optional unique key that makes retries safe") String idempotencyKey) {
         try {
             Product found = service.findByName(name);
             Product updated = service.adjustStock(found.getId(),
-                    new StockAdjustmentRequest(delta, reason));
+                    new StockAdjustmentRequest(delta, type, reason, idempotencyKey), "cli");
             return "Adjusted " + updated.getName() + " by " + delta +
                     "; quantity is now " + updated.getQuantity() + ".";
-        } catch (ProductNotFoundException | InvalidProductException | DataIntegrityViolationException ex) {
+        } catch (ProductNotFoundException | InvalidProductException | DataIntegrityViolationException
+                 | IdempotencyKeyConflictException ex) {
             return "Could not adjust stock: " + message(ex);
         }
     }
@@ -246,7 +254,9 @@ public class ProductCommands {
             StockMovement movement = movements.get(i);
             data[i + 1] = padded(new Object[] {
                     MOVEMENT_TIME.format(movement.getCreatedAt()),
+                    movement.getType(),
                     movement.getDelta(),
+                    movement.getActor(),
                     movement.getReason(),
                     movement.getResultingQuantity()
             });

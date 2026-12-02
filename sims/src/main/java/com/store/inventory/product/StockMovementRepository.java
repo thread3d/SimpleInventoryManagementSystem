@@ -1,5 +1,6 @@
 package com.store.inventory.product;
 
+import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -13,4 +14,6 @@ public interface StockMovementRepository extends JpaRepository<StockMovement, Lo
     Page<StockMovement> findByProductIdOrderByCreatedAtDescIdDesc(Long productId, Pageable pageable);
 
     boolean existsByProductId(Long productId);
+
+    Optional<StockMovement> findByIdempotencyKey(String idempotencyKey);
 }

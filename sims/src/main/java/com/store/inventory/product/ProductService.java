@@ -103,11 +103,37 @@ public class ProductService {
      */
     @Transactional
     public Product adjustStock(Long productId, StockAdjustmentRequest request) {
+        return adjustStock(productId, request, "system");
+    }
+
+    /**
+     * Applies a stock adjustment on behalf of {@code actor}. If the request
+     * carries an idempotency key that was already applied to the same product,
+     * the current product is returned without appending another movement.
+     *
+     * @throws IdempotencyKeyConflictException if the key belongs to another product
+     */
+    @Transactional
+    public Product adjustStock(Long productId, StockAdjustmentRequest request, String actor) {
         if (request == null || request.delta() == null) {
             throw new InvalidProductException("delta must be supplied");
         }
         if (request.delta() == 0) {
             throw new InvalidProductException("delta must not be zero");
+        }
+
+        String normalizedActor = normalizeActor(actor);
+        String idempotencyKey = normalizeIdempotencyKey(request.idempotencyKey());
+        if (idempotencyKey != null) {
+            Optional<StockMovement> existing = movementRepository.findByIdempotencyKey(idempotencyKey);
+            if (existing.isPresent()) {
+                StockMovement movement = existing.get();
+                if (!movement.getProductId().equals(productId)) {
+                    throw new IdempotencyKeyConflictException(idempotencyKey);
+                }
+                return repository.findById(productId)
+                        .orElseThrow(() -> new ProductNotFoundException(productId));
+            }
         }
 
         Product product = repository.findById(productId)
@@ -125,9 +151,14 @@ public class ProductService {
         product.setQuantity(newQuantity);
 
         Product saved = repository.save(product);
+        StockMovementType type = request.type() == null
+                ? StockMovementType.ADJUSTMENT
+                : request.type();
         movementRepository.save(new StockMovement(
-                productId, request.delta(), request.reason(), newQuantity, Instant.now()));
-        log.info("Adjusted stock id={} delta={} quantity={}", productId, request.delta(), newQuantity);
+                productId, request.delta(), type, normalizedActor,
+                request.reason(), idempotencyKey, newQuantity, Instant.now()));
+        log.info("Adjusted stock id={} delta={} type={} actor={} quantity={}",
+                productId, request.delta(), type, normalizedActor, newQuantity);
         return saved;
     }
 
@@ -257,6 +288,31 @@ public class ProductService {
 
     private String nameKey(String name) {
         return name.toLowerCase(Locale.ROOT);
+    }
+
+    private String normalizeActor(String actor) {
+        String value = actor == null ? "" : actor.trim();
+        if (value.isEmpty()) {
+            return "system";
+        }
+        if (value.length() > 100) {
+            throw new InvalidProductException("actor must be at most 100 characters");
+        }
+        return value;
+    }
+
+    private String normalizeIdempotencyKey(String idempotencyKey) {
+        if (idempotencyKey == null) {
+            return null;
+        }
+        String value = idempotencyKey.trim();
+        if (value.isEmpty()) {
+            return null;
+        }
+        if (value.length() > 100) {
+            throw new InvalidProductException("idempotency key must be at most 100 characters");
+        }
+        return value;
     }
 
     /**
