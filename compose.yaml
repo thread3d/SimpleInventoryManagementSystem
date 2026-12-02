@@ -15,5 +15,22 @@ services:
       timeout: 5s
       retries: 10
 
+  app:
+    image: inventory-management-system:ci
+    build:
+      context: ./sims
+    environment:
+      SPRING_PROFILES_ACTIVE: postgres
+      DB_URL: jdbc:postgresql://postgres:5432/inventory
+      DB_USER: inventory
+      DB_PASSWORD: inventory
+      INVENTORY_ADMIN_PASSWORD: change-me-admin
+      INVENTORY_USER_PASSWORD: change-me-user
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
 volumes:
   inventory-postgres:

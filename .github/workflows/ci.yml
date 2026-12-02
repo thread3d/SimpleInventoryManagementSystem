@@ -31,3 +31,31 @@ jobs:
 
       - name: Build and test
         run: ./mvnw -B clean verify
+
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports
+          path: |
+            sims/target/surefire-reports
+            sims/target/site/jacoco
+
+      - name: Upload application jar
+        uses: actions/upload-artifact@v4
+        with:
+          name: inventory-jar
+          path: sims/target/inventory-management-system-*.jar
+
+  docker:
+    runs-on: ubuntu-latest
+    needs: test
+    defaults:
+      run:
+        working-directory: sims
+    steps:
+      - name: Check out
+        uses: actions/checkout@v5
+
+      - name: Build container image
+        run: docker build -t inventory-management-system:ci .
