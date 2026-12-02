@@ -18,10 +18,10 @@ jobs:
         working-directory: sims
     steps:
       - name: Check out
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v5
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '17'
@@ -36,7 +36,7 @@ jobs:
 
       - name: Upload test reports
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: test-reports
           path: |
@@ -44,7 +44,7 @@ jobs:
             sims/target/site/jacoco
 
       - name: Upload application jar
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: inventory-jar
           path: sims/target/inventory-management-system-*.jar
@@ -57,7 +57,7 @@ jobs:
         working-directory: sims
     steps:
       - name: Check out
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
 
       - name: Build container image
         run: docker build -t inventory-management-system:ci .
