@@ -6,13 +6,14 @@ The current `1.1.x` line is supported with security fixes.
 
 ## Reporting a vulnerability
 
-Please report vulnerabilities privately through GitHub security advisories:
+Do not open a public issue for a suspected vulnerability. Contact the maintainer
+(`@thread3d`) privately through GitHub to arrange a private channel, and include
+reproduction steps, affected endpoints, and any relevant configuration. You will
+receive an acknowledgement and a remediation plan.
 
-https://github.com/thread3d/SimpleInventoryManagementSystem/security/advisories/new
-
-Do not open a public issue for a suspected vulnerability. Include reproduction
-steps, affected endpoints, and any relevant configuration. You will receive an
-acknowledgement and a remediation plan.
+Private vulnerability reporting is not enabled on this private/free repository.
+If the repository is made public or upgraded, enable the repository's Security
+tab "Report a vulnerability" flow and update this section.
 
 ## Deployment guidance
 
