@@ -25,7 +25,7 @@ skipped automatically when Docker is unavailable.
 ```bash
 ./mvnw spring-boot:run
 # or
-java -jar target/inventory-management-system-1.1.0.jar
+java -jar target/inventory-management-system-1.1.1.jar
 ```
 
 The API listens on port 8080.
@@ -156,7 +156,7 @@ The default profile runs the web API. Start the interactive shell with the
 `shell` profile, which disables the web server:
 
 ```bash
-java -jar target/inventory-management-system-1.1.0.jar --spring.profiles.active=shell
+java -jar target/inventory-management-system-1.1.1.jar --spring.profiles.active=shell
 ```
 
 Example:
@@ -200,7 +200,7 @@ docker compose up -d postgres
 SPRING_PROFILES_ACTIVE=postgres \
 DB_URL=jdbc:postgresql://localhost:5432/inventory \
 DB_USER=inventory DB_PASSWORD=inventory \
-java -jar target/inventory-management-system-1.1.0.jar
+java -jar target/inventory-management-system-1.1.1.jar
 ```
 
 Application defaults are in `application.properties`; the PostgreSQL overrides

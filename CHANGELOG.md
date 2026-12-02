@@ -4,6 +4,21 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project aims
 to follow [Semantic Versioning](https://semver.org/).
 
+## [1.1.1] - 2026-12-02
+
+### Added
+
+- Interview preparation guide with 42 project-specific questions and answers.
+
+### Changed
+
+- JaCoCo upgraded from 0.8.13 to 0.8.16.
+- springdoc-openapi upgraded from 2.8.17 to 2.10.1 (Spring Boot 3.5.x line,
+  including swagger-ui security fixes).
+- Corrected security reporting guidance for the private/free repository plan.
+
+No application API or runtime behavior changes.
+
 ## [1.1.0] - 2026-12-02
 
 ### Added
