@@ -9,7 +9,7 @@ FROM eclipse-temurin:17-jre
 WORKDIR /app
 COPY --from=build /workspace/target/inventory-management-system-*.jar app.jar
 
-RUN useradd --system --create-home --uid 10001 app \
+RUN useradd --create-home --uid 10001 app \
     && mkdir -p /app/data \
     && chown -R 10001:10001 /app
 USER 10001
