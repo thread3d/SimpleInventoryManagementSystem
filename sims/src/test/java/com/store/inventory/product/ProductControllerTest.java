@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
@@ -73,6 +74,7 @@ class ProductControllerTest {
 
         mockMvc.perform(get(path(location)))
                 .andExpect(status().isOk())
+                .andExpect(header().string("ETag", "\"0\""))
                 .andExpect(jsonPath("$.name").value("Gadget"));
     }
 
@@ -109,11 +111,51 @@ class ProductControllerTest {
         String location = createProduct("Gadget");
 
         mockMvc.perform(patch(path(location))
+                        .header(HttpHeaders.IF_MATCH, "\"0\"")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"quantity\":42}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Gadget"))
                 .andExpect(jsonPath("$.quantity").value(42));
+    }
+
+    @Test
+    void rejectsStaleIfMatch() throws Exception {
+        String location = createProduct("Gadget");
+
+        mockMvc.perform(patch(path(location))
+                        .header(HttpHeaders.IF_MATCH, "\"99\"")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"quantity\":1}"))
+                .andExpect(status().isPreconditionFailed())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON));
+    }
+
+    @Test
+    void rejectsMalformedIfMatch() throws Exception {
+        String location = createProduct("Gadget");
+
+        mockMvc.perform(patch(path(location))
+                        .header(HttpHeaders.IF_MATCH, "not-a-version")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"quantity\":1}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void rejectsInvalidSortProperty() throws Exception {
+        mockMvc.perform(get("/api/products").param("sort", "doesNotExist"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON));
+    }
+
+    @Test
+    void rejectsUnsupportedMediaType() throws Exception {
+        mockMvc.perform(post("/api/products")
+                        .contentType(MediaType.TEXT_PLAIN)
+                        .content("name=Widget"))
+                .andExpect(status().isUnsupportedMediaType())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON));
     }
 
     @Test

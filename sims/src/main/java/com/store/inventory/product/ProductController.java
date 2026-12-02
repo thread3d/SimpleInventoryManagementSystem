@@ -7,6 +7,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -17,6 +18,7 @@ import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -77,8 +79,11 @@ public class ProductController {
      * Returns a single product by id.
      */
     @GetMapping("/{id}")
-    public ProductResponse get(@PathVariable @Positive Long id) {
-        return ProductResponse.from(service.findById(id));
+    public ResponseEntity<ProductResponse> get(@PathVariable @Positive Long id) {
+        Product product = service.findById(id);
+        return ResponseEntity.ok()
+                .eTag(entityTag(product))
+                .body(ProductResponse.from(product));
     }
 
     /**
@@ -86,9 +91,15 @@ public class ProductController {
      * are preserved, so {@code {"quantity": 42}} changes only the quantity.
      */
     @PatchMapping("/{id}")
-    public ProductResponse update(@PathVariable @Positive Long id,
-                                  @Valid @RequestBody ProductUpdateRequest update) {
-        return ProductResponse.from(service.update(id, update));
+    public ResponseEntity<ProductResponse> update(
+            @PathVariable @Positive Long id,
+            @Valid @RequestBody ProductUpdateRequest update,
+            @RequestHeader(value = HttpHeaders.IF_MATCH, required = false) String ifMatch) {
+        Long expectedVersion = parseIfMatch(ifMatch);
+        Product updated = service.update(id, update, expectedVersion);
+        return ResponseEntity.ok()
+                .eTag(entityTag(updated))
+                .body(ProductResponse.from(updated));
     }
 
     /**
@@ -149,5 +160,27 @@ public class ProductController {
             @PageableDefault(size = 50, sort = "name", direction = Sort.Direction.ASC)
             Pageable pageable) {
         return service.search(name, pageable).map(ProductResponse::from);
+    }
+
+    private static String entityTag(Product product) {
+        return "\"" + product.getVersion() + "\"";
+    }
+
+    private static Long parseIfMatch(String ifMatch) {
+        if (ifMatch == null || ifMatch.isBlank() || "*".equals(ifMatch.trim())) {
+            return null;
+        }
+        String value = ifMatch.trim();
+        if (value.startsWith("W/")) {
+            value = value.substring(2);
+        }
+        if (value.length() >= 2 && value.startsWith("\"") && value.endsWith("\"")) {
+            value = value.substring(1, value.length() - 1);
+        }
+        try {
+            return Long.valueOf(value);
+        } catch (NumberFormatException ex) {
+            throw new InvalidProductException("Invalid If-Match header");
+        }
     }
 }

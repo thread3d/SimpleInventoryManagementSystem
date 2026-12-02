@@ -54,8 +54,23 @@ public class ProductService {
      */
     @Transactional
     public Product update(Long id, ProductUpdateRequest update) {
+        return update(id, update, null);
+    }
+
+    /**
+     * Updates a product, optionally enforcing an expected optimistic-locking
+     * version (the {@code If-Match} precondition).
+     *
+     * @throws ProductVersionMismatchException if {@code expectedVersion} does
+     *         not match the current version
+     */
+    @Transactional
+    public Product update(Long id, ProductUpdateRequest update, Long expectedVersion) {
         Product product = repository.findById(id)
                 .orElseThrow(() -> new ProductNotFoundException(id));
+        if (expectedVersion != null && product.getVersion() != expectedVersion.longValue()) {
+            throw new ProductVersionMismatchException(id, expectedVersion, product.getVersion());
+        }
         if (product.isArchived()) {
             throw new InvalidProductException("archived product cannot be updated; unarchive it first");
         }
