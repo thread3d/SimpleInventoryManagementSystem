@@ -30,6 +30,8 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
  *   <li>{@code GET  /api/products}           - list products (paged)</li>
  *   <li>{@code GET  /api/products/{id}}      - get one product</li>
  *   <li>{@code PATCH /api/products/{id}}     - partially update a product</li>
+ *   <li>{@code POST /api/products/{id}/archive} - retire a product</li>
+ *   <li>{@code POST /api/products/{id}/unarchive} - restore a retired product</li>
  *   <li>{@code POST /api/products/{id}/stock} - adjust stock and record it</li>
  *   <li>{@code GET  /api/products/{id}/movements} - stock movement history</li>
  *   <li>{@code DELETE /api/products/{id}}    - remove a product</li>
@@ -86,6 +88,23 @@ public class ProductController {
     public ProductResponse update(@PathVariable @Positive Long id,
                                   @Valid @RequestBody ProductUpdateRequest update) {
         return ProductResponse.from(service.update(id, update));
+    }
+
+    /**
+     * Archives (retires) a product. It disappears from list/search results but
+     * remains retrievable by id and keeps its stock history.
+     */
+    @PostMapping("/{id}/archive")
+    public ProductResponse archive(@PathVariable @Positive Long id) {
+        return ProductResponse.from(service.archive(id));
+    }
+
+    /**
+     * Restores an archived product to the active catalogue.
+     */
+    @PostMapping("/{id}/unarchive")
+    public ProductResponse unarchive(@PathVariable @Positive Long id) {
+        return ProductResponse.from(service.unarchive(id));
     }
 
     /**

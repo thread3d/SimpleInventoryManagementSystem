@@ -139,6 +139,36 @@ public class ProductCommands {
     }
 
     /**
+     * Archives (retires) a product, hiding it from listings.
+     */
+    @Command(command = "archive", description = "Archive a product, hiding it from listings")
+    public String archive(
+            @Option(longNames = "name", required = true, description = "Product name") String name) {
+        try {
+            Product product = service.findByName(name);
+            Product archived = service.archive(product.getId());
+            return "Archived product " + archived.getName() + ".";
+        } catch (ProductNotFoundException ex) {
+            return "Could not archive product: " + ex.getMessage();
+        }
+    }
+
+    /**
+     * Restores an archived product to the active catalogue.
+     */
+    @Command(command = "unarchive", description = "Restore an archived product to the catalogue")
+    public String unarchive(
+            @Option(longNames = "name", required = true, description = "Product name") String name) {
+        try {
+            Product product = service.findByName(name);
+            Product restored = service.unarchive(product.getId());
+            return "Unarchived product " + restored.getName() + ".";
+        } catch (ProductNotFoundException ex) {
+            return "Could not unarchive product: " + ex.getMessage();
+        }
+    }
+
+    /**
      * Lists every product in the inventory.
      */
     @Command(command = "list", description = "List all products in the inventory")

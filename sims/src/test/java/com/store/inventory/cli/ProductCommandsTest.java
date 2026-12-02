@@ -38,7 +38,7 @@ class ProductCommandsTest {
     void registersInventoryCommands() {
         assertThat(catalog.getRegistrations())
                 .containsKeys("add", "update", "update-quantity", "list", "search", "remove",
-                        "adjust-stock", "stock-history");
+                        "adjust-stock", "stock-history", "archive", "unarchive");
     }
 
     @Test
@@ -159,5 +159,27 @@ class ProductCommandsTest {
         assertThat(commands.remove("Widget"))
                 .startsWith("Could not remove product:")
                 .contains("stock movements");
+    }
+
+    @Test
+    void archivesAndUnarchivesProduct() {
+        commands.add("Widget", null, new BigDecimal("9.99"), 5);
+
+        assertThat(commands.archive("Widget"))
+                .isEqualTo("Archived product Widget.");
+        assertThat(commands.list()).isEqualTo("The inventory is empty.");
+        assertThat(commands.search("wid")).startsWith("No products matched");
+
+        assertThat(commands.unarchive("Widget"))
+                .isEqualTo("Unarchived product Widget.");
+        assertThat(commands.list()).contains("Widget");
+    }
+
+    @Test
+    void reportsMissingProductOnArchive() {
+        assertThat(commands.archive("Missing"))
+                .startsWith("Could not archive product:");
+        assertThat(commands.unarchive("Missing"))
+                .startsWith("Could not unarchive product:");
     }
 }

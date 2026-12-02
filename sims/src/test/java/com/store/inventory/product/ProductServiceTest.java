@@ -287,4 +287,52 @@ class ProductServiceTest {
 
         assertThat(adjusted.getVersion()).isPositive();
     }
+
+    @Test
+    void archiveHidesProductFromListAndSearch() {
+        Product created = service.create(request("Widget"));
+
+        Product archived = service.archive(created.getId());
+
+        assertThat(archived.isArchived()).isTrue();
+        assertThat(service.findAll()).isEmpty();
+        assertThat(service.search("widget")).isEmpty();
+        assertThat(service.findAll(PageRequest.of(0, 10)).getTotalElements()).isZero();
+        assertThat(service.findById(created.getId()).isArchived()).isTrue();
+    }
+
+    @Test
+    void unarchiveRestoresProduct() {
+        Product created = service.create(request("Widget"));
+        service.archive(created.getId());
+
+        Product restored = service.unarchive(created.getId());
+
+        assertThat(restored.isArchived()).isFalse();
+        assertThat(service.findAll()).extracting(Product::getName)
+                .containsExactly("Widget");
+        assertThat(service.search("wid")).hasSize(1);
+    }
+
+    @Test
+    void archivedProductCannotBeUpdated() {
+        Product created = service.create(request("Widget"));
+        service.archive(created.getId());
+
+        assertThatThrownBy(() -> service.update(created.getId(),
+                new ProductUpdateRequest(null, null, null, 1)))
+                .isInstanceOf(InvalidProductException.class)
+                .hasMessageContaining("archived");
+    }
+
+    @Test
+    void archivedProductCannotBeAdjusted() {
+        Product created = service.create(request("Widget"));
+        service.archive(created.getId());
+
+        assertThatThrownBy(() -> service.adjustStock(created.getId(),
+                new StockAdjustmentRequest(1, "delivery")))
+                .isInstanceOf(InvalidProductException.class)
+                .hasMessageContaining("archived");
+    }
 }

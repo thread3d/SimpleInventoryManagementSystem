@@ -307,6 +307,43 @@ class ProductControllerTest {
     }
 
     @Test
+    void archivesAndUnarchivesProduct() throws Exception {
+        String location = createProduct("Gadget");
+
+        mockMvc.perform(post(path(location) + "/archive"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.archived").value(true));
+
+        mockMvc.perform(get("/api/products"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content.length()").value(0));
+
+        mockMvc.perform(get(path(location)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.archived").value(true));
+
+        mockMvc.perform(post(path(location) + "/unarchive"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.archived").value(false));
+
+        mockMvc.perform(get("/api/products"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content.length()").value(1));
+    }
+
+    @Test
+    void rejectsAdjustingArchivedProduct() throws Exception {
+        String location = createProduct("Gadget");
+        mockMvc.perform(post(path(location) + "/archive"))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(post(path(location) + "/stock")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"delta\":1,\"reason\":\"delivery\"}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void rejectsDeletingProductWithStockHistory() throws Exception {
         String location = createProduct("Gadget");
 

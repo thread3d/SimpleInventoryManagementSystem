@@ -15,7 +15,8 @@ public record ProductResponse(
         int quantity,
         long version,
         Instant createdAt,
-        Instant updatedAt) {
+        Instant updatedAt,
+        boolean archived) {
 
     public static ProductResponse from(Product product) {
         return new ProductResponse(
@@ -26,6 +27,7 @@ public record ProductResponse(
                 product.getQuantity(),
                 product.getVersion(),
                 product.getCreatedAt(),
-                product.getUpdatedAt());
+                product.getUpdatedAt(),
+                product.isArchived());
     }
 }

@@ -56,6 +56,9 @@ public class ProductService {
     public Product update(Long id, ProductUpdateRequest update) {
         Product product = repository.findById(id)
                 .orElseThrow(() -> new ProductNotFoundException(id));
+        if (product.isArchived()) {
+            throw new InvalidProductException("archived product cannot be updated; unarchive it first");
+        }
 
         if (update.name() != null) {
             String newName = normalizeName(update.name());
@@ -109,6 +112,9 @@ public class ProductService {
 
         Product product = repository.findById(productId)
                 .orElseThrow(() -> new ProductNotFoundException(productId));
+        if (product.isArchived()) {
+            throw new InvalidProductException("archived product cannot be adjusted");
+        }
 
         int newQuantity;
         try {
@@ -154,7 +160,7 @@ public class ProductService {
     @Transactional(readOnly = true)
     public List<Product> search(String name) {
         if (name == null || name.trim().isEmpty()) {
-            return repository.findAllByOrderByNameAsc();
+            return repository.findAllByArchivedFalseOrderByNameAsc();
         }
         String pattern = "%" + escapeLike(name.trim()).toLowerCase(Locale.ROOT) + "%";
         return repository.searchByName(pattern);
@@ -166,7 +172,7 @@ public class ProductService {
      */
     @Transactional(readOnly = true)
     public Page<Product> findAll(Pageable pageable) {
-        return repository.findAll(pageable);
+        return repository.findByArchivedFalse(pageable);
     }
 
     /**
@@ -176,7 +182,7 @@ public class ProductService {
     @Transactional(readOnly = true)
     public Page<Product> search(String name, Pageable pageable) {
         if (name == null || name.trim().isEmpty()) {
-            return repository.findAll(pageable);
+            return repository.findByArchivedFalse(pageable);
         }
         String pattern = "%" + escapeLike(name.trim()).toLowerCase(Locale.ROOT) + "%";
         return repository.searchPageByName(pattern, pageable);
@@ -187,7 +193,38 @@ public class ProductService {
      */
     @Transactional(readOnly = true)
     public List<Product> findAll() {
-        return repository.findAllByOrderByNameAsc();
+        return repository.findAllByArchivedFalseOrderByNameAsc();
+    }
+
+    /**
+     * Archives (retires) a product. Archived products keep their id and stock
+     * history but are hidden from list and search results. Idempotent.
+     */
+    @Transactional
+    public Product archive(Long id) {
+        Product product = repository.findById(id)
+                .orElseThrow(() -> new ProductNotFoundException(id));
+        if (!product.isArchived()) {
+            product.setArchived(true);
+            product = repository.save(product);
+            log.info("Archived product id={} name='{}'", id, product.getName());
+        }
+        return product;
+    }
+
+    /**
+     * Restores an archived product to the active catalogue. Idempotent.
+     */
+    @Transactional
+    public Product unarchive(Long id) {
+        Product product = repository.findById(id)
+                .orElseThrow(() -> new ProductNotFoundException(id));
+        if (product.isArchived()) {
+            product.setArchived(false);
+            product = repository.save(product);
+            log.info("Unarchived product id={} name='{}'", id, product.getName());
+        }
+        return product;
     }
 
     /**

@@ -73,6 +73,13 @@ public class Product {
     private Instant updatedAt;
 
     /**
+     * Archived products are retired: they remain addressable by id (and keep
+     * their stock history) but are hidden from list and search results.
+     */
+    @Column(name = "archived", nullable = false)
+    private boolean archived;
+
+    /**
      * Creates a product that is not yet persisted.
      *
      * @param name         product name, must not be blank
@@ -172,6 +179,14 @@ public class Product {
 
     public Instant getUpdatedAt() {
         return updatedAt;
+    }
+
+    public boolean isArchived() {
+        return archived;
+    }
+
+    public void setArchived(boolean archived) {
+        this.archived = archived;
     }
 
     /**
