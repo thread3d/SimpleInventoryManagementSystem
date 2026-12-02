@@ -46,3 +46,7 @@ java -jar target/inventory-management-system-1.0.0.jar --spring.profiles.active=
 
 - `sims/` — Spring Boot application, tests, schema, Maven wrapper
 - `.github/workflows/ci.yml` — build and test on pushes and pull requests
+
+## License
+
+MIT — see [LICENSE](LICENSE).
